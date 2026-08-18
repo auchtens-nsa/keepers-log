@@ -1,0 +1,1527 @@
+<meta charset="utf-8">
+<title>Keeper's log</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Keeper's log">
+<meta name="theme-color" content="#101E1A">
+<meta name="color-scheme" content="dark">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+
+<style>
+  /* ---------- self-hosted type, so the page owes the network nothing ---------- */
+  @font-face {
+    font-family: 'Bricolage Grotesque';
+    src: url('fonts/bricolage-grotesque-var.woff2') format('woff2');
+    font-weight: 200 800; font-style: normal; font-display: swap;
+  }
+  @font-face {
+    font-family: 'Public Sans';
+    src: url('fonts/public-sans-var.woff2') format('woff2');
+    font-weight: 100 900; font-style: normal; font-display: swap;
+  }
+  @font-face {
+    font-family: 'Space Mono';
+    src: url('fonts/space-mono-400.woff2') format('woff2');
+    font-weight: 400; font-style: normal; font-display: swap;
+  }
+  @font-face {
+    font-family: 'Space Mono';
+    src: url('fonts/space-mono-700.woff2') format('woff2');
+    font-weight: 700; font-style: normal; font-display: swap;
+  }
+
+  :root {
+    --fern-black: #101E1A;
+    --terrarium:  #172C26;
+    --frond:      #EAF2E9;
+    --moss:       #7E9483;
+    --sun:        #E8C547;
+    --sprout:     #6BCB77;
+    --clay:       #C4736B;   /* the Wednesday wall. this colour, this job, nowhere else */
+
+    --edge:       #244138;
+    --surface-2:  #1C332C;
+
+    --display: 'Bricolage Grotesque', 'Trebuchet MS', system-ui, sans-serif;
+    --body:    'Public Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --mono:    'Space Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+
+    --r: 14px;
+    --pad: clamp(16px, 4vw, 24px);
+    --ease: cubic-bezier(.2, .8, .25, 1);
+  }
+
+  * { box-sizing: border-box; }
+
+  html { background: var(--fern-black); }
+
+  body {
+    margin: 0;
+    background: var(--fern-black);
+    color: var(--frond);
+    font-family: var(--body);
+    font-size: 17px;
+    line-height: 1.45;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    padding:
+      calc(env(safe-area-inset-top) + 22px)
+      calc(env(safe-area-inset-right) + var(--pad))
+      calc(env(safe-area-inset-bottom) + 28px)
+      calc(env(safe-area-inset-left) + var(--pad));
+  }
+
+  main { max-width: 640px; margin: 0 auto; }
+
+  :focus-visible {
+    outline: 2px solid var(--sun);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+
+  /* ---------- header ---------- */
+  header { margin-bottom: 26px; }
+
+  h1 {
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: clamp(27px, 7vw, 34px);
+    letter-spacing: -.015em;
+    margin: 0;
+    line-height: 1.1;
+  }
+
+  .today-line {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: var(--moss);
+    margin-top: 7px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+  }
+
+  .streak {
+    color: var(--sun);
+    display: inline-block;
+  }
+  .streak[hidden] { display: none; }
+  .streak.tick { animation: tick 700ms var(--ease); }
+  @keyframes tick {
+    0%   { transform: scale(1);    color: var(--sun); }
+    28%  { transform: scale(1.24); color: #FFE07A; }
+    100% { transform: scale(1);    color: var(--sun); }
+  }
+
+  /* ---------- the week strip: where the boldness goes ---------- */
+  .strip-wrap {
+    background: var(--terrarium);
+    border: 1px solid var(--edge);
+    border-radius: var(--r);
+    padding: 16px 18px 15px;
+    margin-bottom: 22px;
+  }
+
+  .strip {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 13px 1.4fr 1.4fr;
+    grid-template-rows: auto 22px auto;
+    grid-template-areas:
+      "p1 p2 p3 wl p4 p5"
+      "s1 s2 s3 wl s4 s5"
+      "d1 d2 d3 wl d4 d5";
+    align-items: center;
+  }
+
+  .p1{grid-area:p1} .p2{grid-area:p2} .p3{grid-area:p3} .p4{grid-area:p4} .p5{grid-area:p5}
+  .s1{grid-area:s1} .s2{grid-area:s2} .s3{grid-area:s3} .s4{grid-area:s4} .s5{grid-area:s5}
+  .d1{grid-area:d1} .d2{grid-area:d2} .d3{grid-area:d3} .d4{grid-area:d4} .d5{grid-area:d5}
+
+  /* today pin */
+  .pin {
+    text-align: center;
+    visibility: hidden;
+    padding-bottom: 4px;
+  }
+  .pin.here { visibility: visible; }
+  .pin span {
+    font-family: var(--mono);
+    font-size: 9.5px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--moss);
+    display: block;
+    margin-bottom: 3px;
+  }
+  .pin i {
+    display: block;
+    margin: 0 auto;
+    width: 0; height: 0;
+    border-left: 4.5px solid transparent;
+    border-right: 4.5px solid transparent;
+    border-top: 5px solid var(--frond);
+  }
+
+  /* rail segment + day dot */
+  .seg { position: relative; height: 22px; }
+  .seg::before {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; top: 50%;
+    height: 2px;
+    margin-top: -1px;
+    background: var(--edge);
+    transition: background 320ms var(--ease);
+  }
+  .seg::after {
+    content: '';
+    position: absolute;
+    left: 50%; top: 50%;
+    width: 9px; height: 9px;
+    margin: -4.5px 0 0 -4.5px;
+    border-radius: 50%;
+    background: #2C4A41;
+    transition: background 320ms var(--ease), box-shadow 320ms var(--ease);
+  }
+
+  /* monday is the warm one, and it is obvious */
+  .strip:not(.settled) .s1::after {
+    width: 15px; height: 15px;
+    margin: -7.5px 0 0 -7.5px;
+    background: var(--sun);
+    box-shadow: 0 0 0 5px rgba(232, 197, 71, .16), 0 0 18px 3px rgba(232, 197, 71, .34);
+  }
+
+  .strip.settled .seg.done::before { background: rgba(107, 203, 119, .5); }
+  .strip.settled .seg.done::after  { background: var(--sprout); }
+  .strip.settled .seg.landed::after {
+    width: 15px; height: 15px;
+    margin: -7.5px 0 0 -7.5px;
+    box-shadow: 0 0 0 5px rgba(107, 203, 119, .14);
+  }
+
+  /* the wall: not a coloured marker, a different kind of object */
+  .wall {
+    grid-area: wl;
+    align-self: stretch;
+    justify-self: center;
+    width: 7px;
+    background:
+      repeating-linear-gradient(
+        180deg,
+        var(--clay) 0 6px,
+        rgba(0, 0, 0, .22) 6px 8px
+      );
+    border-radius: 2px;
+    box-shadow: 0 0 0 1px rgba(196, 115, 107, .35);
+    transition: opacity 320ms var(--ease), filter 320ms var(--ease);
+  }
+  .strip.settled .wall { opacity: .3; filter: saturate(.4); }
+
+  .day {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: .1em;
+    text-align: center;
+    color: var(--moss);
+    padding-top: 8px;
+    transition: color 320ms var(--ease);
+  }
+  .strip:not(.settled) .d1 { color: var(--sun); }
+  .day.here { color: var(--frond); font-weight: 700; }
+
+  .strip-note {
+    font-family: var(--display);
+    font-size: clamp(16px, 4.3vw, 18.5px);
+    font-weight: 500;
+    letter-spacing: -.005em;
+    margin: 15px 0 0;
+    color: var(--frond);
+  }
+  .strip-note.clear { color: var(--sprout); }
+  .strip-sub {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--moss);
+    margin: 5px 0 0;
+  }
+  .strip-sub[hidden] { display: none; }
+
+  /* ---------- the four ---------- */
+  .items { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+
+  .row {
+    background: var(--terrarium);
+    border: 1px solid var(--edge);
+    border-radius: var(--r);
+    padding: 4px 6px 4px 4px;
+    transition: border-color 300ms var(--ease), background 300ms var(--ease);
+  }
+  .row.done { border-color: rgba(107, 203, 119, .34); background: var(--surface-2); }
+
+  .row-top { display: flex; align-items: flex-start; gap: 2px; }
+
+  .check {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    min-height: 52px;
+    padding: 6px 4px 6px 10px;
+    cursor: pointer;
+    background: none;
+    border: 0;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    width: 100%;
+  }
+  .check input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+
+  .box {
+    flex: none;
+    width: 26px; height: 26px;
+    border-radius: 8px;
+    border: 2px solid var(--moss);
+    background: transparent;
+    display: grid;
+    place-items: center;
+    transition: background 260ms var(--ease), border-color 260ms var(--ease), transform 260ms var(--ease);
+  }
+  .box svg { width: 17px; height: 17px; display: block; }
+  .box path {
+    fill: none;
+    stroke: var(--fern-black);
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 26;
+    stroke-dashoffset: 26;
+    transition: stroke-dashoffset 320ms var(--ease) 60ms;
+  }
+  .row.done .box {
+    background: var(--sprout);
+    border-color: var(--sprout);
+    transform: scale(1.06);
+  }
+  .row.done .box path { stroke-dashoffset: 0; }
+  .box.derived { border-style: dashed; }
+
+  /* the real checkbox is visually hidden, so the focus ring has to live on the box */
+  .check input:focus-visible + .box,
+  .sub input:focus-visible + .box {
+    outline: 2px solid var(--sun);
+    outline-offset: 3px;
+  }
+  .row.done .box.derived { border-style: solid; }
+
+  .name {
+    font-family: var(--display);
+    font-size: clamp(18px, 4.8vw, 21px);
+    font-weight: 550;
+    letter-spacing: -.012em;
+    line-height: 1.2;
+    transition: color 300ms var(--ease);
+  }
+  .row.done .name { color: var(--moss); }
+
+  .count {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--moss);
+    margin-left: auto;
+    padding-left: 8px;
+    flex: none;
+  }
+
+  .caret {
+    flex: none;
+    width: 44px; height: 44px;
+    margin: 4px 0;
+    display: grid; place-items: center;
+    background: none; border: 0; padding: 0;
+    color: var(--moss);
+    cursor: pointer;
+  }
+  .caret svg { width: 15px; height: 15px; transition: transform 260ms var(--ease); }
+  .caret[aria-expanded="true"] svg { transform: rotate(180deg); }
+
+  .edit {
+    flex: none;
+    width: 44px; height: 44px;
+    margin: 4px 0;
+    display: grid; place-items: center;
+    background: none; border: 0; padding: 0;
+    color: #4C6B60;
+    cursor: pointer;
+  }
+  .edit svg { width: 14px; height: 14px; }
+  .edit:hover, .edit:focus-visible { color: var(--moss); }
+
+  .rename {
+    font-family: var(--display);
+    font-size: clamp(18px, 4.8vw, 21px);
+    font-weight: 550;
+    background: var(--fern-black);
+    color: var(--frond);
+    border: 1px solid var(--moss);
+    border-radius: 8px;
+    padding: 6px 9px;
+    width: 100%;
+    min-height: 44px;
+  }
+
+  /* row interiors */
+  .extra { padding: 0 12px 12px 49px; }
+  .extra[hidden] { display: none; }
+
+  .hint {
+    font-size: 14.5px;
+    color: var(--moss);
+    margin: 0 0 12px;
+    line-height: 1.4;
+  }
+
+  .field { display: block; margin-top: 12px; }
+  .field span {
+    display: block;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--moss);
+    margin-bottom: 6px;
+  }
+  input[type="text"], input[type="time"], input[type="tel"] {
+    width: 100%;
+    min-height: 46px;
+    background: var(--fern-black);
+    border: 1px solid var(--edge);
+    border-radius: 10px;
+    color: var(--frond);
+    font-family: var(--body);
+    font-size: 16.5px;
+    padding: 10px 12px;
+  }
+  input[type="time"] { font-family: var(--mono); max-width: 190px; }
+  input::placeholder { color: #5E7A6E; }
+  input:focus { border-color: var(--moss); }
+
+  /* sub-items */
+  .subs { list-style: none; margin: 0; padding: 0; }
+  .subs li + li { border-top: 1px solid rgba(36, 65, 56, .7); }
+  .sub {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 48px;
+    padding: 8px 2px;
+    cursor: pointer;
+  }
+  .sub input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .sub .box { width: 22px; height: 22px; border-radius: 7px; border-width: 2px; }
+  .sub .box svg { width: 14px; height: 14px; }
+  .sub .box path { stroke-width: 3; }
+  .sub-text { font-size: 15.5px; line-height: 1.35; }
+  .sub.on .box { background: var(--sprout); border-color: var(--sprout); }
+  .sub.on .box path { stroke-dashoffset: 0; }
+  .sub.on .sub-text { color: var(--moss); }
+  .sub-text b { font-weight: 600; color: var(--frond); }
+  .sub.on .sub-text b { color: var(--moss); }
+
+  /* chips */
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    font-family: var(--body);
+    font-size: 15px;
+    min-height: 44px;
+    padding: 9px 15px;
+    border-radius: 999px;
+    border: 1px solid var(--edge);
+    background: var(--fern-black);
+    color: var(--frond);
+    cursor: pointer;
+    transition: background 200ms var(--ease), border-color 200ms var(--ease), color 200ms var(--ease);
+  }
+  .chip[aria-pressed="true"] {
+    background: var(--sprout);
+    border-color: var(--sprout);
+    color: var(--fern-black);
+    font-weight: 600;
+  }
+
+  /* ---------- the weekend visitor ---------- */
+  .weekend { margin-top: 28px; }
+  .weekend[hidden] { display: none; }
+
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--moss);
+    margin-bottom: 12px;
+  }
+  .divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--edge);
+  }
+
+  .weekend .row {
+    background: transparent;
+    border: 1px dashed var(--edge);
+    border-left: 3px solid var(--moss);
+    border-radius: 4px var(--r) var(--r) 4px;
+  }
+  .weekend .row.done {
+    border-color: rgba(107, 203, 119, .4);
+    border-left-color: var(--sprout);
+    background: rgba(107, 203, 119, .05);
+  }
+
+  .skip {
+    background: none;
+    border: 0;
+    padding: 12px 4px;
+    min-height: 44px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--moss);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+
+  /* ---------- the deal, and the send ---------- */
+  .deal {
+    margin: 30px 0 0;
+    font-size: 15px;
+    color: var(--moss);
+    line-height: 1.45;
+  }
+  .deal.open { color: var(--sprout); }
+
+  .send {
+    width: 100%;
+    min-height: 56px;
+    margin-top: 14px;
+    border-radius: 12px;
+    border: 1px solid var(--edge);
+    background: var(--terrarium);
+    color: #527064;
+    font-family: var(--display);
+    font-size: 19px;
+    font-weight: 600;
+    letter-spacing: -.01em;
+    cursor: not-allowed;
+    transition: background 300ms var(--ease), color 300ms var(--ease), border-color 300ms var(--ease);
+  }
+  .send.ready {
+    background: var(--sun);
+    border-color: var(--sun);
+    color: #23200E;
+    cursor: pointer;
+  }
+
+  .toast {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--sprout);
+    margin: 10px 0 0;
+    min-height: 18px;
+  }
+
+  /* ---------- quiet corners ---------- */
+  .setup {
+    margin-top: 26px;
+    border: 1px solid var(--edge);
+    border-radius: var(--r);
+    padding: 14px 16px 16px;
+    background: var(--terrarium);
+  }
+  .setup[hidden] { display: none; }
+  .setup p { margin: 0 0 4px; font-size: 15px; color: var(--frond); }
+  .setup .why { color: var(--moss); font-size: 13.5px; margin-bottom: 10px; }
+
+  details.settings { margin-top: 30px; }
+  details.settings > summary {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: #4C6B60;
+    cursor: pointer;
+    padding: 12px 2px;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    list-style: none;
+  }
+  details.settings > summary::-webkit-details-marker { display: none; }
+  details.settings > summary::before { content: '· '; margin-right: 6px; }
+  .settings-body { padding: 4px 2px 8px; }
+  .settings-body p { font-size: 13.5px; color: var(--moss); margin: 0 0 14px; }
+
+  .plain {
+    min-height: 46px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    border: 1px solid var(--edge);
+    background: var(--fern-black);
+    color: var(--frond);
+    font-family: var(--body);
+    font-size: 15px;
+    cursor: pointer;
+  }
+  .plain.save { border-color: var(--moss); margin-top: 10px; }
+
+  .sr {
+    position: absolute; width: 1px; height: 1px;
+    padding: 0; margin: -1px; overflow: hidden;
+    clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: .001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: .001ms !important;
+    }
+  }
+</style>
+
+<main>
+  <header>
+    <h1>Keeper's log</h1>
+    <div class="today-line">
+      <span id="date-line">—</span>
+      <span class="streak" id="streak" hidden></span>
+    </div>
+  </header>
+
+  <!-- the week. monday near, wednesday walled, the gap between them short -->
+  <section class="strip-wrap" aria-labelledby="strip-h">
+    <h2 class="sr" id="strip-h">This week</h2>
+    <div class="strip" id="strip">
+      <div class="pin p1" id="pin-1"><span>today</span><i></i></div>
+      <div class="pin p2" id="pin-2"><span>today</span><i></i></div>
+      <div class="pin p3" id="pin-3"><span>today</span><i></i></div>
+      <div class="pin p4" id="pin-4"><span>today</span><i></i></div>
+      <div class="pin p5" id="pin-5"><span>today</span><i></i></div>
+
+      <div class="seg s1" id="seg-1"></div>
+      <div class="seg s2" id="seg-2"></div>
+      <div class="seg s3" id="seg-3"></div>
+      <div class="seg s4" id="seg-4"></div>
+      <div class="seg s5" id="seg-5"></div>
+
+      <div class="wall" aria-hidden="true"></div>
+
+      <div class="day d1" id="day-1">MON</div>
+      <div class="day d2" id="day-2">TUE</div>
+      <div class="day d3" id="day-3">WED</div>
+      <div class="day d4" id="day-4">THU</div>
+      <div class="day d5" id="day-5">FRI</div>
+    </div>
+    <p class="strip-note" id="strip-note">—</p>
+    <p class="strip-sub" id="strip-sub" hidden></p>
+  </section>
+
+  <ul class="items">
+    <!-- 1. homework -->
+    <li class="row" id="row-homework">
+      <div class="row-top">
+        <label class="check">
+          <input type="checkbox" id="cb-homework">
+          <span class="box"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.4 L8 14.4 L16 6"/></svg></span>
+          <span class="name" data-item="homework">Homework</span>
+        </label>
+        <button class="edit" type="button" data-rename="homework" aria-label="Rename this item">
+          <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11.2 2.2l2.6 2.6-8 8H3.2v-2.6z"/></svg>
+        </button>
+      </div>
+    </li>
+
+    <!-- 2. the ones who depend on me -->
+    <li class="row" id="row-animals">
+      <div class="row-top">
+        <label class="check">
+          <input type="checkbox" id="cb-animals">
+          <span class="box"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.4 L8 14.4 L16 6"/></svg></span>
+          <span class="name" data-item="animals">The ones who depend on me</span>
+        </label>
+        <button class="edit" type="button" data-rename="animals" aria-label="Rename this item">
+          <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11.2 2.2l2.6 2.6-8 8H3.2v-2.6z"/></svg>
+        </button>
+      </div>
+      <div class="extra">
+        <p class="hint">Walk around and look. Three tanks, the snake, the coop, the plants — I decide what needs doing today.</p>
+        <label class="field">
+          <span>Anything need attention?</span>
+          <input type="text" id="animals-note" placeholder="leave it blank if all good" autocomplete="off">
+        </label>
+      </div>
+    </li>
+
+    <!-- 3. set up tomorrow-me -->
+    <li class="row" id="row-tomorrow">
+      <div class="row-top">
+        <button class="check" type="button" id="tomorrow-toggle" aria-expanded="true" aria-controls="tomorrow-extra">
+          <span class="box derived" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M4 10.4 L8 14.4 L16 6"/></svg></span>
+          <span class="name" data-item="tomorrow">Set up tomorrow-me</span>
+          <span class="count" id="tomorrow-count">0/5</span>
+        </button>
+        <button class="edit" type="button" data-rename="tomorrow" aria-label="Rename this item">
+          <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11.2 2.2l2.6 2.6-8 8H3.2v-2.6z"/></svg>
+        </button>
+      </div>
+      <div class="extra" id="tomorrow-extra">
+        <ul class="subs">
+          <li>
+            <label class="sub" id="sub-bottle">
+              <input type="checkbox" id="cb-bottle">
+              <span class="box"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.4 L8 14.4 L16 6"/></svg></span>
+              <span class="sub-text"><b>Water bottle</b> — filled with ice, sealed</span>
+            </label>
+          </li>
+          <li>
+            <label class="sub" id="sub-lunchbox">
+              <input type="checkbox" id="cb-lunchbox">
+              <span class="box"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.4 L8 14.4 L16 6"/></svg></span>
+              <span class="sub-text"><b>Lunchbox</b> — emptied out</span>
+            </label>
+          </li>
+          <li>
+            <label class="sub" id="sub-clothes">
+              <input type="checkbox" id="cb-clothes">
+              <span class="box"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.4 L8 14.4 L16 6"/></svg></span>
+              <span class="sub-text"><b>Clothes</b> — picked out, socks and underwear and shoes</span>
+            </label>
+          </li>
+        </ul>
+        <label class="field">
+          <span>Breakfast called</span>
+          <input type="text" id="breakfast" placeholder="waffles, eggs, cereal…" autocomplete="off" enterkeyhint="done">
+        </label>
+        <label class="field">
+          <span>Wake-up time set</span>
+          <input type="time" id="wake">
+        </label>
+      </div>
+    </li>
+
+    <!-- 4. move my body -->
+    <li class="row" id="row-moving">
+      <div class="row-top">
+        <label class="check">
+          <input type="checkbox" id="cb-moving">
+          <span class="box"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.4 L8 14.4 L16 6"/></svg></span>
+          <span class="name" data-item="moving">Move my body</span>
+        </label>
+        <button class="edit" type="button" data-rename="moving" aria-label="Rename this item">
+          <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11.2 2.2l2.6 2.6-8 8H3.2v-2.6z"/></svg>
+        </button>
+      </div>
+      <div class="extra">
+        <div class="chips" id="moving-chips" role="group" aria-label="What I did">
+          <button class="chip" type="button" aria-pressed="false">climbing class</button>
+          <button class="chip" type="button" aria-pressed="false">ice skating</button>
+          <button class="chip" type="button" aria-pressed="false">bike ride</button>
+          <button class="chip" type="button" aria-pressed="false">walk with Dad</button>
+          <button class="chip" type="button" aria-pressed="false">outside with friends</button>
+          <button class="chip" type="button" aria-pressed="false" data-custom="1">something else</button>
+        </div>
+        <label class="field" id="moving-custom-field" hidden>
+          <span>What was it?</span>
+          <input type="text" id="moving-custom" placeholder="scooter, trampoline, swimming…" autocomplete="off">
+        </label>
+      </div>
+    </li>
+  </ul>
+
+  <!-- the weekend one. its own clock, its own card -->
+  <section class="weekend" id="weekend" hidden>
+    <div class="divider" id="weekend-divider">the weekend</div>
+    <div class="row" id="row-reset">
+      <div class="row-top">
+        <label class="check">
+          <input type="checkbox" id="cb-reset">
+          <span class="box"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.4 L8 14.4 L16 6"/></svg></span>
+          <span class="name" id="reset-name">Reset my room</span>
+        </label>
+      </div>
+      <div class="extra">
+        <p class="hint" id="reset-hint">Leave it the way I want to find it.</p>
+        <button class="skip" type="button" id="skip-weekend">not at Dad's this weekend</button>
+      </div>
+    </div>
+  </section>
+
+  <p class="deal" id="deal">—</p>
+  <button class="send" type="button" id="send" aria-disabled="true">Send to Dad</button>
+  <p class="toast" id="toast" role="status" aria-live="polite"></p>
+  <p class="sr" id="announce" role="status" aria-live="polite"></p>
+
+  <!-- shown once, until she fills it in -->
+  <section class="setup" id="setup" hidden>
+    <p>Dad's number isn't in here yet.</p>
+    <p class="why">It stays on this iPad. Nothing gets sent anywhere until I tap send.</p>
+    <label class="field">
+      <span>Dad's number</span>
+      <input type="tel" id="dad-input" placeholder="+1 555 867 5309" autocomplete="off">
+    </label>
+    <button class="plain save" type="button" id="dad-save">Save it</button>
+  </section>
+
+  <details class="settings">
+    <summary>settings</summary>
+    <div class="settings-body">
+      <p>Dad's number lives on this iPad only. Renaming an item changes it here and in the message that gets sent.</p>
+      <label class="field">
+        <span>Dad's number</span>
+        <input type="tel" id="dad-input-2" placeholder="+1 555 867 5309" autocomplete="off">
+      </label>
+      <button class="plain save" type="button" id="dad-save-2">Save number</button>
+      <p style="margin-top:20px">Item names</p>
+      <button class="plain" type="button" id="reset-labels">Put the names back to default</button>
+    </div>
+  </details>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  /* =========================================================================
+     Keeper's log — one page, no server, no accounts, nothing leaves the iPad
+     until she taps send.
+
+     Dad's number is NOT stored in this file. She sets it once on first open
+     and it lives in localStorage on the device. See README.
+     ========================================================================= */
+
+  var DAD_FALLBACK = '';   // deliberately empty — do not commit a real number
+
+  var K = {
+    day:      'keeperslog:',              // + YYYY-MM-DD
+    homework: 'keeperslog:homeworkWeek',  // homework is a weekly packet, so it is week-scoped
+    streak:   'keeperslog:mondayStreak',
+    skip:     'keeperslog:skipWeekend',
+    labels:   'keeperslog:labels',
+    dad:      'keeperslog:dad'
+  };
+
+  var DEFAULT_LABELS = {
+    homework: 'Homework',
+    animals:  'The ones who depend on me',
+    tomorrow: 'Set up tomorrow-me',
+    moving:   'Move my body'
+  };
+
+  /* summary lines stay short for Dad, unless she renamed the item herself */
+  var SUMMARY_LABELS = {
+    homework: 'Homework',
+    animals:  'Animals + plants',
+    tomorrow: 'Tomorrow-me',
+    moving:   'Moving'
+  };
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ---------- dates. local, never UTC ---------- */
+
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+
+  function dayKey(d) {
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+
+  function parseKey(k) {
+    var p = (k || '').split('-');
+    if (p.length !== 3) { return null; }
+    return new Date(+p[0], +p[1] - 1, +p[2]);
+  }
+
+  /* the Monday that starts this date's week — the anchor the streak counts in */
+  function mondayOf(d) {
+    var t = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    t.setDate(t.getDate() - ((t.getDay() + 6) % 7));
+    return t;
+  }
+
+  /* whole weeks between two week-anchors */
+  function weeksBetween(fromKey, to) {
+    var from = parseKey(fromKey);
+    if (!from) { return null; }
+    return Math.round((mondayOf(to) - mondayOf(from)) / 604800000);
+  }
+
+  /* ISO week, so a week label is stable and cannot double-count */
+  function isoWeek(d) {
+    var t = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    var dow = (t.getDay() + 6) % 7;            // Mon = 0
+    t.setDate(t.getDate() - dow + 3);          // nearest Thursday
+    var year = t.getFullYear();
+    var jan4 = new Date(year, 0, 4);
+    var jan4dow = (jan4.getDay() + 6) % 7;
+    var week1 = new Date(year, 0, 4 - jan4dow + 3);
+    var wk = 1 + Math.round((t - week1) / 604800000);
+    return year + '-W' + pad(wk);
+  }
+
+  /* ---------- storage, defensive ---------- */
+
+  function read(key, fallback) {
+    try {
+      var raw = localStorage.getItem(key);
+      if (raw === null) { return fallback; }
+      return JSON.parse(raw);
+    } catch (e) { return fallback; }
+  }
+
+  function write(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* full or private mode */ }
+  }
+
+  /* ---------- state ---------- */
+
+  var now, key, week, dow;         // dow: 0 Sun … 6 Sat
+  var day, hw, streak, skip, labels, dad;
+
+  function blankDay() {
+    return {
+      animals: false, animalsNote: '',
+      bottle: false, lunchbox: false, clothes: false, breakfast: '', wake: '',
+      moving: false, movingWhat: '', movingCustom: false,
+      reset: false
+    };
+  }
+
+  function loadAll() {
+    now  = new Date();
+    key  = dayKey(now);
+    week = isoWeek(now);
+    dow  = now.getDay();
+
+    day    = Object.assign(blankDay(), read(K.day + key, {}));
+    hw     = read(K.homework, { week: '', day: '' });
+    streak = read(K.streak, { count: 0, week: '', monday: '', on: '', prevCount: 0, prevWeek: '', prevMonday: '' });
+    skip   = read(K.skip, { week: '' });
+    labels = Object.assign({}, DEFAULT_LABELS, read(K.labels, {}));
+    dad    = read(K.dad, DAD_FALLBACK) || DAD_FALLBACK;
+
+    /* A Monday that came and went uncredited ends the run — but it is only
+       judged once that Monday is actually over, so she never sees a zero while
+       it is still winnable.
+
+       Measured in whole weeks, not by comparing week labels: if the page goes
+       unopened for a week or more, the missed week still has to count. */
+    if (streak.count > 0) {
+      var gap = weeksBetween(streak.monday, now);
+      if (gap === null) { gap = (streak.week === week) ? 0 : 2; }   /* pre-existing data */
+      if (gap >= 2 || (gap === 1 && dow !== 1)) {
+        streak = { count: 0, week: '', monday: '', on: '', prevCount: 0, prevWeek: '', prevMonday: '' };
+        write(K.streak, streak);
+      }
+    }
+  }
+
+  function saveDay() { write(K.day + key, day); }
+
+  function homeworkDone() { return hw.week === week; }
+
+  /* ---------- the strip ---------- */
+
+  var DAY_COPY = {
+    1: 'Monday. This is the good one.',
+    2: 'Tuesday. Still fine.',
+    3: 'Wednesday. The line is right here.',
+    4: 'Past the line — let’s get it clear.',
+    5: 'Past the line — let’s get it clear.'
+  };
+
+  var WEEKDAY_NAMES = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+
+  function paintStrip() {
+    var strip = $('strip');
+    var done  = homeworkDone();
+    var i;
+
+    strip.classList.toggle('settled', done);
+
+    var landedOn = 0;
+    if (done && hw.day) {
+      var hwDate = parseKey(hw.day);
+      var d = hwDate ? hwDate.getDay() : 0;
+      landedOn = (d >= 1 && d <= 5) ? d : 0;   /* done on a weekend: credit no weekday */
+    }
+
+    for (i = 1; i <= 5; i++) {
+      var seg = $('seg-' + i);
+      seg.classList.toggle('done', done && (landedOn === 0 || i <= landedOn));
+      seg.classList.toggle('landed', done && i === landedOn);
+      $('pin-' + i).classList.toggle('here', i === dow);
+      $('day-' + i).classList.toggle('here', i === dow);
+    }
+
+    var note = $('strip-note');
+    var sub  = $('strip-sub');
+    note.classList.remove('clear');
+
+    if (done) {
+      note.classList.add('clear');
+      if (landedOn === 1) {
+        note.textContent = 'Homework went in on Monday.';
+      } else {
+        note.textContent = 'Homework is clear for the week.';
+      }
+      if (landedOn) {
+        sub.hidden = false;
+        sub.textContent = 'done ' + WEEKDAY_NAMES[landedOn].toLowerCase();
+      } else {
+        sub.hidden = true;
+      }
+    } else if (dow >= 1 && dow <= 5) {
+      note.textContent = DAY_COPY[dow];
+      sub.hidden = true;
+    } else {
+      note.textContent = 'New packet Monday. That’s the one to aim for.';
+      sub.hidden = true;
+    }
+  }
+
+  /* ---------- derived state ---------- */
+
+  function tomorrowParts() {
+    return [day.bottle, day.lunchbox, day.clothes, day.breakfast.trim() !== '', day.wake !== ''];
+  }
+
+  function tomorrowCount() {
+    return tomorrowParts().filter(Boolean).length;
+  }
+
+  function tomorrowDone() { return tomorrowCount() === 5; }
+
+  function weekendShowing() {
+    return (dow === 6 || dow === 0) && skip.week !== week;
+  }
+
+  /* the gate: items 1, 2, 3. plus the reset on a Saturday, when it is showing.
+     "Move my body" is deliberately outside it — climbing class happens after
+     she is already free, and the page must not hold her hostage over it */
+  function gateOpen() {
+    var base = homeworkDone() && day.animals && tomorrowDone();
+    if (dow === 6 && weekendShowing()) { return base && day.reset; }
+    return base;
+  }
+
+  /* ---------- render ---------- */
+
+  function sync() {
+    /* header */
+    $('date-line').textContent = now.toLocaleDateString(undefined, {
+      weekday: 'long', month: 'short', day: 'numeric'
+    });
+
+    var st = $('streak');
+    if (streak.count > 0) {
+      st.hidden = false;
+      st.textContent = streak.count + (streak.count === 1 ? ' week' : ' weeks') + ' on Monday';
+    } else {
+      st.hidden = true;
+    }
+
+    /* labels */
+    var names = document.querySelectorAll('[data-item]');
+    for (var n = 0; n < names.length; n++) {
+      var k = names[n].getAttribute('data-item');
+      if (names[n].tagName !== 'INPUT') { names[n].textContent = labels[k]; }
+    }
+
+    /* rows */
+    $('cb-homework').checked = homeworkDone();
+    $('row-homework').classList.toggle('done', homeworkDone());
+
+    $('cb-animals').checked = day.animals;
+    $('row-animals').classList.toggle('done', day.animals);
+    if ($('animals-note').value !== day.animalsNote) { $('animals-note').value = day.animalsNote; }
+
+    setSub('bottle', day.bottle);
+    setSub('lunchbox', day.lunchbox);
+    setSub('clothes', day.clothes);
+    if ($('breakfast').value !== day.breakfast) { $('breakfast').value = day.breakfast; }
+    if ($('wake').value !== day.wake) { $('wake').value = day.wake; }
+    $('tomorrow-count').textContent = tomorrowCount() + '/5';
+    $('row-tomorrow').classList.toggle('done', tomorrowDone());
+
+    $('cb-moving').checked = day.moving;
+    $('row-moving').classList.toggle('done', day.moving);
+    paintChips();
+
+    /* weekend visitor */
+    var wk = $('weekend');
+    wk.hidden = !weekendShowing();
+    if (weekendShowing()) {
+      var sunday = (dow === 0);
+      $('weekend-divider').textContent = sunday ? 'sunday' : 'saturday';
+      $('reset-name').textContent = sunday ? 'Room still good?' : 'Reset my room';
+      $('reset-hint').textContent = sunday
+        ? 'Just a look. If it is still how I want to find it, that is done.'
+        : 'Leave it the way I want to find it.';
+      $('cb-reset').checked = day.reset;
+      $('row-reset').classList.toggle('done', day.reset);
+    }
+
+    /* the deal */
+    var deal = $('deal');
+    var open = gateOpen();
+    deal.classList.toggle('open', open);
+    if (open) {
+      deal.textContent = dow === 6
+        ? 'That is everything. The weekend is open.'
+        : 'That is everything. iPad and friends are open.';
+    } else if (dow === 6 && weekendShowing()) {
+      deal.textContent = 'The weekend opens once homework, the animals, tomorrow-me and the reset are clear.';
+    } else {
+      deal.textContent = 'iPad and friends open once the first three are clear.';
+    }
+
+    var send = $('send');
+    send.classList.toggle('ready', open);
+    send.setAttribute('aria-disabled', open ? 'false' : 'true');
+
+    /* first-open number prompt */
+    $('setup').hidden = !!dad;
+    if ($('dad-input-2').value !== dad) { $('dad-input-2').value = dad; }
+
+    paintStrip();
+  }
+
+  function setSub(name, on) {
+    $('cb-' + name).checked = on;
+    $('sub-' + name).classList.toggle('on', on);
+  }
+
+  function paintChips() {
+    var chips = $('moving-chips').querySelectorAll('.chip');
+    for (var i = 0; i < chips.length; i++) {
+      var isCustom = chips[i].hasAttribute('data-custom');
+      var picked = isCustom
+        ? day.movingCustom
+        : (!day.movingCustom && day.movingWhat === chips[i].textContent);
+      chips[i].setAttribute('aria-pressed', picked ? 'true' : 'false');
+    }
+    $('moving-custom-field').hidden = !day.movingCustom;
+    if (day.movingCustom && $('moving-custom').value !== day.movingWhat) {
+      $('moving-custom').value = day.movingWhat;
+    }
+  }
+
+  /* ---------- homework, and the one streak ---------- */
+
+  function setHomework(on) {
+    if (on) {
+      hw = { week: week, day: key };
+      write(K.homework, hw);
+
+      if (dow === 1 && streak.week !== week) {
+        streak = {
+          count: streak.count + 1,
+          week: week,
+          monday: dayKey(mondayOf(now)),
+          on: key,
+          prevCount: streak.count,
+          prevWeek: streak.week,
+          prevMonday: streak.monday || ''
+        };
+        write(K.streak, streak);
+        sync();
+        celebrate();
+        return;
+      }
+    } else {
+      hw = { week: '', day: '' };
+      write(K.homework, hw);
+
+      /* unchecking the same Monday that earned it rolls the credit back */
+      if (streak.on === key) {
+        streak = {
+          count: streak.prevCount || 0,
+          week: streak.prevWeek || '',
+          monday: streak.prevMonday || '',
+          on: '',
+          prevCount: 0,
+          prevWeek: '',
+          prevMonday: ''
+        };
+        write(K.streak, streak);
+      }
+    }
+    sync();
+  }
+
+  /* the only celebration in the app */
+  function celebrate() {
+    var st = $('streak');
+    st.classList.remove('tick');
+    void st.offsetWidth;
+    st.classList.add('tick');
+    $('announce').textContent = streak.count === 1
+      ? 'Homework in on Monday. One week running.'
+      : 'Homework in on Monday. That is ' + streak.count + ' weeks running.';
+  }
+
+  /* ---------- the message to Dad ---------- */
+
+  function summaryLabel(k) {
+    return labels[k] === DEFAULT_LABELS[k] ? SUMMARY_LABELS[k] : labels[k];
+  }
+
+  function buildSummary() {
+    var L = [];
+    L.push('Keeper’s Log — ' + now.toLocaleDateString(undefined, {
+      weekday: 'long', month: 'short', day: 'numeric'
+    }));
+
+    var hwLine = 'not yet';
+    if (homeworkDone()) {
+      var d = parseKey(hw.day);
+      hwLine = (d && dayKey(d) !== key)
+        ? 'done ' + d.toLocaleDateString(undefined, { weekday: 'long' }).toLowerCase()
+        : 'done';
+    }
+    L.push(summaryLabel('homework') + ': ' + hwLine);
+
+    L.push(summaryLabel('animals') + ': ' + (day.animals ? 'done' : 'not yet'));
+    if (day.animalsNote.trim() !== '') {
+      L.push('  needs attention: ' + day.animalsNote.trim());
+    }
+
+    L.push(summaryLabel('tomorrow') + ': ' + (tomorrowDone() ? 'done' : 'not yet'));
+    var bits = [];
+    if (day.bottle) { bits.push('bottle'); }
+    if (day.lunchbox) { bits.push('lunchbox'); }
+    if (day.clothes) { bits.push('clothes'); }
+    if (day.breakfast.trim() !== '') { bits.push('breakfast'); }
+    if (day.wake !== '') { bits.push('wake-up'); }
+    if (bits.length) { L.push('  ' + bits.join(', ')); }
+
+    if (day.moving) {
+      L.push(summaryLabel('moving') + ': ' + (day.movingWhat.trim() || 'done'));
+    } else {
+      L.push(summaryLabel('moving') + ': not yet');
+    }
+
+    if (day.breakfast.trim() !== '') { L.push('Breakfast: ' + day.breakfast.trim()); }
+    if (day.wake !== '') { L.push('Wake-up: ' + prettyTime(day.wake)); }
+
+    if (weekendShowing()) {
+      L.push('Reset my room: ' + (day.reset ? 'done' : 'not yet'));
+    }
+
+    return L.join('\n');
+  }
+
+  function prettyTime(v) {
+    var p = v.split(':');
+    var h = +p[0];
+    var suffix = h >= 12 ? 'pm' : 'am';
+    var h12 = h % 12; if (h12 === 0) { h12 = 12; }
+    return h12 + ':' + p[1] + (suffix === 'am' && h >= 5 && h < 12 ? '' : ' ' + suffix);
+  }
+
+  function toast(msg) {
+    $('toast').textContent = msg;
+    setTimeout(function () {
+      if ($('toast').textContent === msg) { $('toast').textContent = ''; }
+    }, 6000);
+  }
+
+  function isApple() {
+    return /iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent);
+  }
+
+  function send() {
+    if (!gateOpen()) { return; }
+    var text = buildSummary();
+
+    if (navigator.share) {
+      navigator.share({ text: text }).then(function () {
+        toast('sent');
+      })['catch'](function (err) {
+        if (err && (err.name === 'AbortError' || err.name === 'NotAllowedError')) { return; }
+        smsOrCopy(text);
+      });
+      return;
+    }
+    smsOrCopy(text);
+  }
+
+  function smsOrCopy(text) {
+    if (dad) {
+      var sep = isApple() ? '&' : '?';
+      window.location.href = 'sms:' + dad.replace(/[^\d+]/g, '') + sep + 'body=' + encodeURIComponent(text);
+      return;
+    }
+    copy(text);
+  }
+
+  function copy(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        toast('copied — paste it into Messages');
+      })['catch'](function () { copyOldWay(text); });
+    } else {
+      copyOldWay(text);
+    }
+  }
+
+  function copyOldWay(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', 'readonly');
+    ta.style.position = 'fixed';
+    ta.style.top = '-1000px';
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    try { document.execCommand('copy'); toast('copied — paste it into Messages'); }
+    catch (e) { toast('could not copy — settings has Dad’s number'); }
+    document.body.removeChild(ta);
+  }
+
+  /* ---------- renaming, so the list is hers ---------- */
+
+  var renaming = null;
+
+  function startRename(k) {
+    if (renaming) { return; }
+    var span = document.querySelector('[data-item="' + k + '"]');
+    if (!span) { return; }
+
+    var input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'rename';
+    input.value = labels[k];
+    input.setAttribute('aria-label', 'Item name');
+    input.setAttribute('data-item', k);
+    span.parentNode.replaceChild(input, span);
+    renaming = { key: k, input: input, span: span };
+    input.focus();
+    input.select();
+
+    function finish(save) {
+      if (!renaming) { return; }
+      var value = input.value.trim();
+      if (save && value) {
+        labels[k] = value;
+        write(K.labels, pickChanged());
+      }
+      input.parentNode.replaceChild(span, input);
+      renaming = null;
+      sync();
+    }
+
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+      if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+    });
+    input.addEventListener('blur', function () { finish(true); });
+  }
+
+  function pickChanged() {
+    var out = {};
+    for (var k in labels) {
+      if (labels[k] !== DEFAULT_LABELS[k]) { out[k] = labels[k]; }
+    }
+    return out;
+  }
+
+  /* long-press works too, because that is what she will try first */
+  function wireLongPress(span) {
+    var timer = null, fired = false;
+    var k = span.getAttribute('data-item');
+
+    function down() {
+      fired = false;
+      timer = setTimeout(function () { fired = true; startRename(k); }, 600);
+    }
+    function up() { clearTimeout(timer); }
+
+    span.addEventListener('pointerdown', down);
+    span.addEventListener('pointerup', up);
+    span.addEventListener('pointercancel', up);
+    span.addEventListener('pointerleave', up);
+    span.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    span.addEventListener('click', function (e) {
+      if (fired) { e.preventDefault(); e.stopPropagation(); fired = false; }
+    });
+  }
+
+  /* ---------- wiring ---------- */
+
+  function wire() {
+    $('cb-homework').addEventListener('change', function () {
+      setHomework(this.checked);
+    });
+
+    $('cb-animals').addEventListener('change', function () {
+      day.animals = this.checked; saveDay(); sync();
+    });
+    $('animals-note').addEventListener('input', function () {
+      day.animalsNote = this.value; saveDay();
+    });
+
+    ['bottle', 'lunchbox', 'clothes'].forEach(function (name) {
+      $('cb-' + name).addEventListener('change', function () {
+        day[name] = this.checked;
+        saveDay();
+        var wasDone = $('row-tomorrow').classList.contains('done');
+        sync();
+        if (!wasDone && tomorrowDone()) { collapseTomorrow(); }
+      });
+    });
+    $('breakfast').addEventListener('input', function () {
+      day.breakfast = this.value; saveDay(); sync();
+    });
+    $('wake').addEventListener('input', function () {
+      day.wake = this.value;
+      saveDay();
+      var wasDone = $('row-tomorrow').classList.contains('done');
+      sync();
+      if (!wasDone && tomorrowDone()) { collapseTomorrow(); }
+    });
+
+    $('tomorrow-toggle').addEventListener('click', function () {
+      var open = this.getAttribute('aria-expanded') === 'true';
+      this.setAttribute('aria-expanded', open ? 'false' : 'true');
+      $('tomorrow-extra').hidden = open;
+    });
+
+    $('cb-moving').addEventListener('change', function () {
+      day.moving = this.checked;
+      if (!this.checked) { day.movingWhat = ''; day.movingCustom = false; }
+      saveDay(); sync();
+    });
+
+    $('moving-chips').addEventListener('click', function (e) {
+      var chip = e.target.closest ? e.target.closest('.chip') : null;
+      if (!chip) { return; }
+      var pressed = chip.getAttribute('aria-pressed') === 'true';
+      if (pressed) {
+        day.movingWhat = '';
+        day.movingCustom = false;
+        day.moving = false;
+      } else if (chip.hasAttribute('data-custom')) {
+        day.movingCustom = true;
+        day.movingWhat = $('moving-custom').value;
+        day.moving = true;
+      } else {
+        day.movingCustom = false;
+        day.movingWhat = chip.textContent;
+        day.moving = true;
+      }
+      saveDay(); sync();
+      if (chip.hasAttribute('data-custom') && !pressed) { $('moving-custom').focus(); }
+    });
+    $('moving-custom').addEventListener('input', function () {
+      day.movingWhat = this.value;
+      day.movingCustom = true;
+      day.moving = true;
+      saveDay();
+    });
+
+    $('cb-reset').addEventListener('change', function () {
+      day.reset = this.checked; saveDay(); sync();
+    });
+    $('skip-weekend').addEventListener('click', function () {
+      skip = { week: week };
+      write(K.skip, skip);
+      sync();
+    });
+
+    $('send').addEventListener('click', send);
+
+    $('dad-save').addEventListener('click', function () { saveDad($('dad-input').value); });
+    $('dad-save-2').addEventListener('click', function () { saveDad($('dad-input-2').value); });
+
+    $('reset-labels').addEventListener('click', function () {
+      labels = Object.assign({}, DEFAULT_LABELS);
+      write(K.labels, {});
+      sync();
+      toast('names are back to default');
+    });
+
+    var editors = document.querySelectorAll('[data-rename]');
+    for (var i = 0; i < editors.length; i++) {
+      editors[i].addEventListener('click', (function (k) {
+        return function () { startRename(k); };
+      })(editors[i].getAttribute('data-rename')));
+    }
+
+    var names = document.querySelectorAll('[data-item]');
+    for (var j = 0; j < names.length; j++) { wireLongPress(names[j]); }
+  }
+
+  function collapseTomorrow() {
+    $('tomorrow-toggle').setAttribute('aria-expanded', 'false');
+    $('tomorrow-extra').hidden = true;
+  }
+
+  function saveDad(value) {
+    dad = (value || '').trim();
+    write(K.dad, dad);
+    sync();
+    toast(dad ? 'saved' : 'cleared');
+  }
+
+  /* ---------- the day rolling over ---------- */
+
+  function checkRollover() {
+    var k = dayKey(new Date());
+    if (k !== key) {
+      loadAll();
+      $('animals-note').value = '';
+      $('breakfast').value = '';
+      $('wake').value = '';
+      $('moving-custom').value = '';
+      $('toast').textContent = '';
+      $('tomorrow-toggle').setAttribute('aria-expanded', 'true');
+      $('tomorrow-extra').hidden = false;
+      sync();
+    }
+  }
+
+  /* ---------- go ---------- */
+
+  loadAll();
+  wire();
+  sync();
+  if (!tomorrowDone()) {
+    $('tomorrow-toggle').setAttribute('aria-expanded', 'true');
+    $('tomorrow-extra').hidden = false;
+  } else {
+    collapseTomorrow();
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) { checkRollover(); }
+  });
+  setInterval(checkRollover, 60000);
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js')['catch'](function () { /* fine without it */ });
+    });
+  }
+})();
+</script>
